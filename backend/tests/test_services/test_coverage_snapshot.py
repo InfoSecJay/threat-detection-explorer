@@ -211,3 +211,35 @@ async def test_pre_switch_baseline_falls_back_to_rule_dates(db_session, monkeypa
     monkeypatch.setattr(coverage_snapshot, "STRICT_SNAPSHOT_SINCE", today - timedelta(days=50))
     got = await compute_newly_covered(db_session, days=30)
     assert got["method"] == "snapshot"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("with_baseline", [True, False])
+async def test_techniques_outside_the_catalog_are_not_news(db_session, monkeypatch, with_baseline):
+    """Mobile ATT&CK ids have no page or name here, so they are not listed
+    as newly covered on either path (snapshot diff, rule dates)."""
+    from app.services.mitre import mitre_service
+
+    monkeypatch.setattr(mitre_service, "_loaded", True)
+    monkeypatch.setattr(mitre_service, "_techniques", {
+        "T1059": {"id": "T1059", "name": "Command and Scripting Interpreter"},
+        "T1651": {"id": "T1651", "name": "Cloud Administration Command"},
+    })
+    if with_baseline:
+        day = utcnow().date() - timedelta(days=40)
+        db_session.add_all([
+            MitreCoverageSnapshot(snapshot_date=day, technique_id=t, source=s, rule_count=1)
+            for t, s in (("T1059", "sigma"), ("T1660", "sigma"), ("T1059", "sentinel"))
+        ])
+    old, recent = utcnow() - timedelta(days=400), utcnow() - timedelta(days=5)
+    db_session.add_all([
+        _rule("r1", "sigma", ["T1059", "T1660"], created=old),
+        _rule("r2", "sentinel", ["T1059"], created=old),
+        _rule("r3", "sentinel", ["T1437", "T1660", "T1651"], created=recent),
+    ])
+    await db_session.commit()
+
+    got = await compute_newly_covered(db_session, days=30)
+    assert got["method"] == ("snapshot" if with_baseline else "rule_dates")
+    assert [e["technique_id"] for e in got["catalog_newly_covered"]] == ["T1651"]
+    assert got["source_newly_covered"] == []

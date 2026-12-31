@@ -137,6 +137,14 @@ def _technique_name(tid: str) -> str:
     return (info or {}).get("name", "")
 
 
+def _in_catalog(tid: str) -> bool:
+    """False for an ID the loaded ATT&CK catalog does not know: Mobile and
+    ICS techniques (T1437, T1660) that some Sentinel rules carry. The site
+    maps Enterprise only, so they have no name and their page is a 404.
+    With no catalog loaded (offline fallback) everything passes."""
+    return not mitre_service.get_all_techniques() or mitre_service.get_technique(tid) is not None
+
+
 async def compute_newly_covered(
     db: AsyncSession,
     days: int = 30,
@@ -247,6 +255,7 @@ async def compute_newly_covered(
             "total_rules": sum(per_source.values()),
         }
         for tid, per_source in catalog_new
+        if _in_catalog(tid)
     ]
     catalog_payload.sort(key=lambda e: (-e["total_rules"], e["technique_id"]))
 
@@ -259,6 +268,7 @@ async def compute_newly_covered(
             "covered_elsewhere": covered_elsewhere,
         }
         for tid, source, n, covered_elsewhere in source_new
+        if _in_catalog(tid)
     ]
     source_payload.sort(
         key=lambda e: (-len(e["covered_elsewhere"]), e["technique_id"])

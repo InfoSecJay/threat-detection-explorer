@@ -560,9 +560,9 @@ async def test_newly_covered_diffs_against_baseline_snapshot(client, db_session)
 
 
 @pytest.mark.asyncio
-async def test_newly_covered_snapshot_source_filter_and_unknown_technique_name(client, db_session):
+async def test_newly_covered_snapshot_source_filter_and_technique_outside_catalog(client, db_session):
     """`sources` narrows only the per-source list; a technique missing
-    from the MITRE catalog serialises with an empty name, not a 500."""
+    from the MITRE catalog (T1003 here) is left out, not a 500 or a nameless row."""
     db_session.add_all([
         _rule(source="sigma", mitre_techniques=["T1059"]),
         _rule(source="splunk", mitre_techniques=["T1059"]),
@@ -579,7 +579,7 @@ async def test_newly_covered_snapshot_source_filter_and_unknown_technique_name(c
     data = resp.json()
     assert data["method"] == "snapshot"
     assert data["new_sources"] == []
-    assert [(e["technique_id"], e["technique_name"]) for e in data["catalog_newly_covered"]] == [("T1003", "")]
+    assert data["catalog_newly_covered"] == []
     assert data["source_newly_covered"] == []
 
     unfiltered = await client.get("/api/trending/newly-covered", params={"days": 30})
