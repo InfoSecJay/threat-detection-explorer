@@ -94,6 +94,9 @@ class SearchFilters:
 # Bump when the facets response gains or changes a key. Persisted default
 # facets (#81) are otherwise keyed on the corpus fingerprint alone.
 _FACETS_SHAPE_VERSION = 3
+# Same rule for the persisted statistics payload. 2: by_status covers the
+# whole status vocabulary.
+_STATISTICS_SHAPE_VERSION = 2
 
 
 class SearchService:
@@ -284,7 +287,12 @@ class SearchService:
 
     # Fixed vocabularies the statistics payload always reports, zero-filled.
     _STAT_SEVERITIES = ("low", "medium", "high", "critical", "unknown")
-    _STAT_STATUSES = ("stable", "experimental", "deprecated", "unknown")
+    # Every value normalize_status can return, so the split sums to the
+    # total: `test` and `not_applicable` used to be dropped (6,304 of
+    # 16,819 rules on 2026-12-30).
+    _STAT_STATUSES = (
+        "stable", "test", "experimental", "deprecated", "unsupported", "not_applicable", "unknown",
+    )
     # DX-10 / #152: the headline total includes every modality; the
     # split lets the front door say "incl. N hunting queries".
     _STAT_MODALITIES = tuple(sorted(RULE_MODALITIES))
@@ -293,7 +301,7 @@ class SearchService:
         """Corpus statistics, memoised on the corpus fingerprint (see
         corpus_cache): a hit is one COUNT/MAX query instead of four
         aggregates."""
-        return await corpus_cache.get(self.db, ("statistics",), self._compute_statistics, persist=True)
+        return await corpus_cache.get(self.db, ("statistics", f"v{_STATISTICS_SHAPE_VERSION}"), self._compute_statistics, persist=True)
 
     async def _compute_statistics(self) -> dict:
         """Get overall statistics about stored detections.

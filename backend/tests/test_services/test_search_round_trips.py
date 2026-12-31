@@ -117,7 +117,11 @@ async def test_statistics_is_four_queries_and_zero_fills(db_session, corpus):
     assert stats["total"] == 4
     assert stats["by_source"]["sigma"] == 2 and stats["by_source"]["sentinel"] == 0
     assert stats["by_severity"] == {"low": 1, "medium": 0, "high": 2, "critical": 1, "unknown": 0}
-    assert stats["by_status"] == {"stable": 2, "experimental": 1, "deprecated": 1, "unknown": 0}
+    assert stats["by_status"] == {
+        "stable": 2, "test": 0, "experimental": 1, "deprecated": 1,
+        "unsupported": 0, "not_applicable": 0, "unknown": 0,
+    }
+    assert sum(stats["by_status"].values()) == stats["total"]
     # DX-10 / #152: zero-filled over the whole modality vocabulary and
     # summing to the headline, so "incl. N hunting queries" is exact.
     assert stats["by_modality"]["rule"] == 4 and stats["by_modality"]["hunting"] == 0
