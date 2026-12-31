@@ -81,6 +81,10 @@ DATA_SOURCE_LABELS: dict[str, str] = {
     "snyk_org_audit": "Snyk audit",
     "cyberark_audit": "CyberArk audit",
     "anthropic_activity": "Anthropic audit log",
+    "citrix_adc": "Citrix ADC",
+    "openshell_audit": "OpenShell",
+    "chatgpt_enterprise_activity": "ChatGPT Enterprise logs",
+    "openai_audit": "OpenAI platform audit log",
     "database_logs": "Database logs",
     "siem_alert": "SIEM alerts",
 }

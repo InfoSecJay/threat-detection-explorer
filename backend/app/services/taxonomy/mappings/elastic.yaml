@@ -361,6 +361,17 @@ index_patterns:
     platforms: [network_appliance]
     data_sources: [network_traffic_logs]
     event_types: [network_connection]
+  # NetScaler / Citrix ADC: one syslog stream carrying admin commands, AAA
+  # and HTTP events, so no narrower event type than audit_event.
+  "logs-citrix_adc.*":
+    platforms: [network_appliance]
+    data_sources: [citrix_adc]
+    event_types: [audit_event]
+  # OpenShell agent sandbox (OCSF): egress verdicts, findings, lifecycle.
+  "logs-openshell.*":
+    platforms: [kubernetes]          # what `Domain: Container` resolves to
+    data_sources: [openshell_audit]
+    event_types: [audit_event]
   "packetbeat-*":
     platforms: [network_appliance]
     data_sources: [network_traffic_logs]
@@ -402,6 +413,20 @@ index_patterns:
   "logs-anthropic.audit*":
     platforms: [llm]
     data_sources: [anthropic_activity]
+    event_types: [api_call]
+  # ChatGPT Enterprise compliance logs (integration
+  # `openai_chatgpt_enterprise`; streams audit_log, app_log, codex_log,
+  # conversation_message, custom_agents_log, ...). A different feed from
+  # Panther's `OpenAI.Audit` (the API platform's audit log), so it has its
+  # own id under the same product, openai (#173). Sign-ins are their own
+  # stream; order matters, the first matching pattern wins.
+  "logs-openai_chatgpt_enterprise.auth_log*":
+    platforms: [llm]
+    data_sources: [chatgpt_enterprise_activity]
+    event_types: [authentication]
+  "logs-openai_chatgpt_enterprise.*":
+    platforms: [llm]
+    data_sources: [chatgpt_enterprise_activity]
     event_types: [api_call]
 
   # ═══════════════════════════════════════════════════════════════════════
@@ -527,6 +552,9 @@ integrations:
     platforms: [llm]
     data_sources: [anthropic_activity]
     event_types: [api_call]
+  openai_chatgpt_enterprise:           # event type comes from the stream (#173)
+    platforms: [llm]
+    data_sources: [chatgpt_enterprise_activity]
   o365:
     platforms: [microsoft_365]
     data_sources: [m365_audit]
@@ -572,6 +600,22 @@ integrations:
     platforms: [network_appliance]
     data_sources: [network_traffic_logs]
     event_types: [network_connection]
+  netflow:                             # same target as sigma.yaml's netflow
+    platforms: [network_appliance]
+    data_sources: [network_traffic_logs]
+    event_types: [network_connection]
+  goflow2:
+    platforms: [network_appliance]
+    data_sources: [network_traffic_logs]
+    event_types: [network_connection]
+  citrix_adc:
+    platforms: [network_appliance]
+    data_sources: [citrix_adc]
+    event_types: [audit_event]
+  openshell:
+    platforms: [kubernetes]          # what `Domain: Container` resolves to
+    data_sources: [openshell_audit]
+    event_types: [audit_event]
   panw:
     platforms: [network_appliance]
     data_sources: [palo_alto_firewall]

@@ -220,6 +220,7 @@ DATA_SOURCES: frozenset[str] = frozenset(
         "cisco_aaa",
         "huawei_network",        # Huawei network devices (routers, switches)
         "juniper_network",       # Juniper network devices
+        "citrix_adc",            # Citrix ADC / NetScaler syslog
         "dns_query_logs",
         "proxy_logs",
         # ── Email telemetry ─────────────────────────────────────────────────
@@ -327,6 +328,8 @@ DATA_SOURCES: frozenset[str] = frozenset(
         # ── LLM extras (Panther onboarding) ─────────────────────────────────
         "openai_audit",
         "anthropic_activity",
+        "openshell_audit",              # OpenShell AI-agent sandbox events (Elastic)
+        "chatgpt_enterprise_activity",  # ChatGPT Enterprise compliance logs (Elastic, #173)
         # ── Panther meta ────────────────────────────────────────────────────
         "panther_audit",               # Panther's own audit log (self-hosted platform)
         "okta_scheduled_query",        # Panther runs scheduled Okta queries and emits results
@@ -677,6 +680,9 @@ DATA_SOURCE_PLATFORMS: dict[str, frozenset[str]] = {
     "llm_service_logs": frozenset({"llm"}),
     "openai_audit": frozenset({"llm"}),
     "anthropic_activity": frozenset({"llm"}),
+    "chatgpt_enterprise_activity": frozenset({"llm"}),
+    "openshell_audit": frozenset({"kubernetes"}),
+    "citrix_adc": frozenset({"network_appliance"}),
     # ── SaaS audit feeds (each vendor is its own platform) ──────────────
     "slack_audit": frozenset({"slack"}),
     "notion_audit": frozenset({"notion"}),

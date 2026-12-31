@@ -201,18 +201,20 @@ _DOMAIN_SOURCES: dict[str, frozenset[str]] = {
     "cloud": frozenset({
         "azure_activity", "azure_audit", "defender_cloud", "kubernetes_audit", "oci_audit", "prisma_cloud_audit",
         "orca_alert", "upwind_detection", "azure_firewall", "azure_app_service", "tracebit_alert", "cloud_defend",
+        "openshell_audit",
     }) | _prefixed("aws_", "gcp_", "wiz_"),
     "saas": frozenset({
         "m365_audit", "m365_sharepoint_audit", "m365_exchange_audit", "m365_defender", "m365_purview_audit",
         "google_workspace_audit", "slack_audit", "notion_audit", "asana_audit", "box_event", "dropbox_team_event",
         "docusign_connect", "zendesk_audit", "tines_audit", "appomni_alerts", "axonius_activity",
         "socradar_incidents", "openai_audit", "anthropic_activity", "llm_service_logs", "aws_bedrock_invocation",
+        "chatgpt_enterprise_activity",
         "trend_micro_cas", "panther_audit", "splunk_internal_logs", "sublime_audit",
         "microsoft_graph_security_alerts",
     }) | _prefixed("zoom_", "salesforce_"),
     "network": frozenset({
         "zeek", "suricata", "snort", "palo_alto_firewall", "fortinet_firewall", "cisco_firewall", "cisco_aaa",
-        "huawei_network", "juniper_network", "dns_query_logs", "proxy_logs", "network_traffic_logs",
+        "huawei_network", "juniper_network", "citrix_adc", "dns_query_logs", "proxy_logs", "network_traffic_logs",
         "ocsf_network_activity", "ocsf_dns_activity", "zscaler_zia_admin_audit", "netskope_audit",
         "cisco_umbrella_dns", "tailscale_audit", "thinkst_canary_alert", "imperva_waf", "vpn_logs",
         "webserver_logs", "azure_firewall", "aws_vpc_flow", "aws_vpc_dns", "aws_waf_web_acl", "aws_alb_access",
@@ -273,6 +275,7 @@ _PRODUCT_EXACT: dict[str, Optional[str]] = {
     "imperva_waf": "imperva", "proofpoint_event": "proofpoint", "bitbucket_audit": "bitbucket",
     "atlassian_audit": "atlassian", "box_event": "box", "dropbox_team_event": "dropbox", "docusign_connect": "docusign",
     "zendesk_audit": "zendesk", "tines_audit": "tines", "databricks_audit": "databricks", "openai_audit": "openai",
+    "chatgpt_enterprise_activity": "openai", "openshell_audit": "openshell", "citrix_adc": "citrix",
     "anthropic_activity": "anthropic", "panther_audit": "panther", "splunk_internal_logs": "splunk",
     "microsoft_graph_security_alerts": "microsoft_graph",
     # OS-native or generic: no product

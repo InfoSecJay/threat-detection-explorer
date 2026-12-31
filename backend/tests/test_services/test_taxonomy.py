@@ -503,6 +503,43 @@ def test_elastic_anthropic_tags_alone_resolve_the_feed():
     assert result["matched"] is True
 
 
+@pytest.mark.parametrize("index, event_type", [
+    ("logs-openai_chatgpt_enterprise.audit_log-*", "api_call"),
+    ("logs-openai_chatgpt_enterprise.codex_log-*", "api_call"),
+    ("logs-openai_chatgpt_enterprise.app_auth_log-*", "api_call"),
+    ("logs-openai_chatgpt_enterprise.auth_log-*", "authentication"),
+    ("logs-openai_chatgpt_enterprise.*", "api_call"),
+])
+def test_elastic_chatgpt_enterprise_streams(index, event_type):
+    """#173: one feed for every stream, not Panther's `openai_audit`; only
+    the sign-in stream is authentication (app_auth_log is not)."""
+    parsed = _make_parsed(
+        source="elastic",
+        tags=["Domain: GenAI", "Platform: OpenAI", "Data Source: OpenAI ChatGPT Enterprise"],
+        extra={"index": [index], "integration": ["openai_chatgpt_enterprise"], "type": "esql", "language": "esql"},
+    )
+    result = resolve_for_repo("elastic", parsed)
+    assert result["platforms"] == ["llm"]
+    assert result["data_sources"] == ["chatgpt_enterprise_activity"]
+    assert result["event_types"] == [event_type]
+    assert result["matched"] is True
+
+
+@pytest.mark.parametrize("integration, source", [
+    ("openshell", "openshell_audit"),
+    ("citrix_adc", "citrix_adc"),
+    ("netflow", "network_traffic_logs"),
+    ("goflow2", "network_traffic_logs"),
+])
+def test_elastic_feeds_that_only_matched_a_domain_tag_name_a_source(integration, source):
+    """Their `Domain:` tag matched, so the rules counted as mapped while
+    the site showed data source unknown (14 rules, 2026-12-30)."""
+    parsed = _make_parsed(source="elastic", tags=["Domain: Network"], extra={"integration": [integration]})
+    result = resolve_for_repo("elastic", parsed)
+    assert result["data_sources"] == [source]
+    assert "unknown" not in result["event_types"] and "unknown" not in result["platforms"]
+
+
 def test_elastic_domain_genai_tag_alone_is_not_a_match():
     """`Domain: GenAI` is carried by endpoint (curl/wget LLM triage) and
     CloudTrail (Bedrock) rules alike, so on its own it must not claim a

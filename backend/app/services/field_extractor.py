@@ -1521,6 +1521,7 @@ _CLOUD_INTEGRATIONS = frozenset({
     "google_workspace", "o365", "github", "kubernetes", "cyberarkpas",
     "zoom",  # SaaS webhook audit: meeting.created is an API-side action
     "anthropic",  # Compliance API org audit: admin_api_key_created (#169)
+    "openai_chatgpt_enterprise",  # compliance logs: file_download, access_token_created (#173)
 })
 _IDENTITY_INTEGRATIONS = frozenset({"okta", "auth0", "duo"})
 # Streams whose event.action is neither an endpoint verb nor an API
@@ -1550,6 +1551,7 @@ _IDENTITY_NAMESPACES = (
 _CLOUD_NAMESPACES = (
     "aws.", "azure.", "gcp.", "google_workspace.", "o365.", "github.",
     "kubernetes.", "cloud.", "anthropic.",
+    "openai_chatgpt_enterprise.",
 )
 _ENDPOINT_NAMESPACES = (
     "process.", "file.", "registry.", "dll.", "library.", "driver.",
