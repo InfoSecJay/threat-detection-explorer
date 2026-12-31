@@ -176,6 +176,15 @@
       ]
     },
     {
+      "source": "/api/v1/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
       "source": "/api/docs",
       "headers": [
         {

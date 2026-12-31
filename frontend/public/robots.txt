@@ -3,6 +3,10 @@ Allow: /
 # Social-card images live under the API prefix; crawlers that honour
 # robots for og:image previews need them reachable (DX-22).
 Allow: /api/og/
+# Pages fetch their data from /api/v1. Google renders them while obeying
+# this file, so blocking it made /mitre and others render as error pages.
+# vercel.json sends X-Robots-Tag: noindex on the JSON itself.
+Allow: /api/v1/
 Disallow: /api/
 
 Sitemap: https://detectionexplorer.io/sitemap.xml
