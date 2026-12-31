@@ -49,7 +49,10 @@ every request meant 14-22 round trips or a full scan per page view.
    `detection_logic`; pg_trgm GIN indexes on both columns turn that into
    an index scan (terms under three characters still scan). Built once
    at startup (~7 s, ~50 MB), idempotent, skipped with a warning where
-   the role cannot create the extension.
+   the role cannot create the extension. Since 2026-12-30 `title` and
+   `description` are indexed too (~12 MB): the older `search=` parameter
+   ORs all four columns, and Postgres only uses indexes for an OR when
+   every branch has one.
 
 3. **Warm-up at startup** (`app/services/warmup.py`). A deploy empties
    the in-memory caches, so the lifespan starts a background task that

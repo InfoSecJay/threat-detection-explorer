@@ -31,6 +31,10 @@ def test_postgres_gets_the_extension_and_both_indexes_under_a_lock():
     assert "CREATE EXTENSION IF NOT EXISTS pg_trgm" in joined
     assert "CREATE INDEX IF NOT EXISTS ix_detections_raw_content_trgm ON detections USING GIN (raw_content gin_trgm_ops)" in joined
     assert "CREATE INDEX IF NOT EXISTS ix_detections_detection_logic_trgm ON detections USING GIN (detection_logic gin_trgm_ops)" in joined
+    # `search=` ORs these with the two above: one unindexed branch and
+    # Postgres scans the whole table.
+    assert "ix_detections_title_trgm ON detections USING GIN (title gin_trgm_ops)" in joined
+    assert "ix_detections_description_trgm ON detections USING GIN (description gin_trgm_ops)" in joined
     conn.begin_nested.assert_called_once()
 
 

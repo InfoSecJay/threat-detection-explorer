@@ -203,7 +203,10 @@ def _migrate_sort_indexes(connection):
 
 def _migrate_trgm_indexes(connection):
     """Trigram GIN indexes for the `content:` / `raw:` / `logic:` query
-    fields (body search). Those run `ILIKE '%term%'` over raw_content and
+    fields (body search) and the older `search=` parameter, which ORs
+    title, description, logic and body: one unindexed column in that OR
+    forces a sequential scan of all four, so title and description are
+    indexed too (506 ms to 2.5 ms per scan on the 2026-09-27 snapshot). Those run `ILIKE '%term%'` over raw_content and
     detection_logic, the one search path with no index: 1.2-2.3 s at the
     origin per distinct term on 2026-10-10, against 0.2-0.4 s for every
     other field. pg_trgm turns the same ILIKE into an index scan (the
@@ -225,7 +228,7 @@ def _migrate_trgm_indexes(connection):
     except Exception as e:  # noqa: BLE001 -- privileges vary by host; the scan still works
         logger.warning(f"pg_trgm unavailable, body search stays sequential: {e}")
         return
-    for column in ("raw_content", "detection_logic"):
+    for column in ("raw_content", "detection_logic", "title", "description"):
         connection.execute(text(
             f"CREATE INDEX IF NOT EXISTS ix_detections_{column}_trgm "
             f"ON detections USING GIN ({column} gin_trgm_ops)"
