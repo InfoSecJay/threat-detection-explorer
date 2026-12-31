@@ -8,6 +8,13 @@ material for tombstones, historical digests and quarterly coverage
 reports.
 
 Same-day re-runs overwrite (last sync of the day wins).
+
+A source whose corpus is byte-identical to its last stored copy gets a
+row with an empty payload (`payload_bytes == 0`) meaning "same as the
+newest earlier row that has one". Every (day, source) still has a row
+and still reads back in full. Consequences: write only the newest day
+(rewriting a past day would change what later empty rows resolve to),
+and never delete a row that has a payload without checking what follows.
 """
 
 from __future__ import annotations
@@ -44,6 +51,22 @@ def _row_to_dict(d: Detection) -> dict:
     return out
 
 
+async def _stored_payload(db: AsyncSession, source: str, before: date) -> bytes | None:
+    """The newest stored (non-empty) payload for `source` before a day."""
+    return (
+        await db.execute(
+            select(CorpusSnapshot.payload_gz)
+            .where(
+                CorpusSnapshot.source == source,
+                CorpusSnapshot.snapshot_date < before,
+                CorpusSnapshot.payload_bytes > 0,
+            )
+            .order_by(CorpusSnapshot.snapshot_date.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
 async def write_corpus_snapshot(db: AsyncSession, snapshot_date: date | None = None) -> dict[str, int]:
     """Snapshot every source's corpus for `snapshot_date` (default today, UTC).
 
@@ -54,17 +77,25 @@ async def write_corpus_snapshot(db: AsyncSession, snapshot_date: date | None = N
     """
     day = snapshot_date or utcnow().date()
     counts: dict[str, int] = {}
+    unchanged = 0
     if await _database_over_snapshot_cap(db):
         return counts
 
     sources = (await db.execute(select(Detection.source).distinct())).scalars().all()
     for source in sorted(sources):
         rows = (
-            await db.execute(select(Detection).where(Detection.source == source))
+            await db.execute(select(Detection).where(Detection.source == source).order_by(Detection.id))
         ).scalars().all()
         lines = "\n".join(json.dumps(_row_to_dict(r), ensure_ascii=False, sort_keys=True) for r in rows)
         raw = lines.encode("utf-8")
-        payload = gzip.compress(raw, compresslevel=6)
+        # Compared on content, not on the upstream commit: a normalizer
+        # change or a cross-source field (equivalent_sources) also counts.
+        previous = await _stored_payload(db, source, before=day)
+        if previous is not None and gzip.decompress(previous) == raw:
+            raw = payload = b""
+            unchanged += 1
+        else:
+            payload = gzip.compress(raw, compresslevel=6)
 
         await db.execute(
             delete(CorpusSnapshot).where(
@@ -85,7 +116,8 @@ async def write_corpus_snapshot(db: AsyncSession, snapshot_date: date | None = N
     await db.commit()
     total = sum(counts.values())
     logger.info(
-        f"Corpus snapshot {day}: {total} rules across {len(counts)} sources"
+        f"Corpus snapshot {day}: {total} rules across {len(counts)} sources "
+        f"({unchanged} unchanged, stored by reference)"
     )
     return counts
 
@@ -122,5 +154,10 @@ async def read_corpus_snapshot(db: AsyncSession, snapshot_date: date, source: st
     ).scalar_one_or_none()
     if row is None:
         return []
-    text = gzip.decompress(row.payload_gz).decode("utf-8")
+    payload = row.payload_gz
+    if row.payload_bytes == 0:  # unchanged that night: see module docstring
+        payload = await _stored_payload(db, source, before=snapshot_date)
+        if payload is None:
+            raise ValueError(f"Corpus snapshot {snapshot_date}/{source} refers to an earlier copy that is missing")
+    text = gzip.decompress(payload).decode("utf-8")
     return [json.loads(line) for line in text.splitlines() if line]

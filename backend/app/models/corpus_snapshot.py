@@ -33,7 +33,9 @@ class CorpusSnapshot(Base):
     source: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
     rule_count: Mapped[int] = mapped_column(Integer, nullable=False)
     # gzip-compressed JSONL: one JSON object per rule, every column of
-    # the detections row except sync bookkeeping.
+    # the detections row except sync bookkeeping. Empty, with
+    # payload_bytes 0, when the source did not change since its last
+    # stored copy (services/corpus_snapshot.py resolves it).
     payload_gz: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     payload_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
