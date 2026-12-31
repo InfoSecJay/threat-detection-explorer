@@ -82,6 +82,7 @@ AMBIGUITY_OVERRIDES: dict[str, Optional[str]] = {
     "G0129": "78bf726c-a9e6-11e8-9e43-77249a2f7339",  # Mustang Panda -> MUSTANG PANDA
     "G0130": "ba724df5-9aa0-45ca-8e0e-7101c208ae48",  # Ajax Security Team -> Flying Kitten
     "G0138": "245c8dde-ed42-4c49-b48b-634e3e21bdd7",  # Andariel -> Silent Chollima (not umbrella Lazarus)
+    "G1059": "a2a7d49f-f517-4eeb-9ec8-b9b74e3fe756",  # NIMBUS MANTICORE -> UNC1549 (its galaxy synonym; TA455 is the other alias)
     "G1003": "a5f64c1a-c829-4855-903d-e0ff2098b2d7",  # Ember Bear -> DEV-0586 (richer CFR meta)
     "G1020": "3ce9610b-2435-4c41-80d1-3f95a5ff2984",  # Mustard Tempest -> Mustard Tempest
     "G1023": "a47b79ae-7a0c-4308-9efc-294af19cc795",  # APT5 -> APT5
